@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login & Registration</title>
+</head>
+<body>
+    <div class="wrapper active-popup">
+        <div class="form-box login">
+            <h2>Login</h2>
+            <form action="/login" method="POST" autocomplete="off">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% endwith %}
+                <div class="input-box">
+                    <span class="icon"><ion-icon name="person"></ion-icon></span>
+                    <input type="text" name="username" autocomplete="off" required />
+                    <label>Username</label>
+                </div>
+                <div class="input-box">
+                    <span class="icon toggle-password" onclick="togglePassword(this)"><ion-icon name="eye"></ion-icon></span>
+                    <input type="password" name="password" class="password-input" autocomplete="new-password" required />
+                    <label>Password</label>
+                </div>
+                <button type="submit" class="btn login-btn">Login</button>
+                <div class="login-register">
+                    <p>Don't have an account? <a href="#" class="register-link">Register</a></p>
+                </div>
+            </form>
+        </div>
+
+        <div class="form-box register">
+            <h2>Registration</h2>
+            <form action="/register" method="POST">
+                <div class="input-box">
+                    <span class="icon"><ion-icon name="person"></ion-icon></span>
+                    <input type="text" name="username" autocomplete="off" required />
+                    <label>Username</label>
+                </div>
+                <div class="input-box">
+                    <span class="icon"><ion-icon name="mail"></ion-icon></span>
+                    <input type="email" name="email" autocomplete="off" required />
+                    <label>Email</label>
+                </div>
+                <div class="input-box">
+                    <span class="icon toggle-password" onclick="togglePassword(this)"><ion-icon name="eye"></ion-icon></span>
+                    <input type="password" name="password" class="password-input" autocomplete="off" required />
+                    <label>Password</label>
+                </div>
+                <button type="submit" class="btn register-btn">Register</button>
+                <div class="login-register">
+                    <p>Already have an account? <a href="#" class="login-link">Login</a></p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        const wrapper = document.querySelector('.wrapper');
+        const loginLink = document.querySelector('.login-link');
+        const registerLink = document.querySelector('.register-link');
+
+        // Open register form
+        registerLink.addEventListener('click', () => {
+            wrapper.classList.add('active');
+        });
+
+        // Go back to login form
+        loginLink.addEventListener('click', () => {
+            wrapper.classList.remove('active');
+        });
+
+        // Show loading overlay when login or register buttons are clicked
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginButton = document.querySelector('.login-btn');
+            const registerButton = document.querySelector('.register-btn');
+
+            if (loginButton) {
+                loginButton.addEventListener('click', function() {
+                    document.getElementById('loadingOverlay').style.display = 'block';
+                    // Form submission happens naturally via the button's default behavior
+                });
+            }
+
+            if (registerButton) {
+                registerButton.addEventListener('click', function() {
+                    document.getElementById('loadingOverlay').style.display = 'block';
+                    // Form submission happens naturally via the button's default behavior
+                });
+            }
+        });
+
+        // Hide loading overlay when page is fully loaded
+        window.addEventListener('load', function() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        });
+
+        // Toggle password visibility
+        function togglePassword(elem) {
+            const input = elem.nextElementSibling;
+            const icon = elem.querySelector('ion-icon');
+            if (input.type === "password") {
+                input.type = "text";
+                icon.setAttribute('name', 'eye-off');
+            } else {
+                input.type = "password";
+                icon.setAttribute('name', 'eye');
+            }
+        }
+    </script>
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-image: url("{{ url_for('static', filename='background.jpg') }}");
+            position: relative; /* For pseudo-element positioning */
+        }
+
+        /* Shattered Glass Effect on Background Image */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(255, 255, 255, 0.2),
+                rgba(255, 255, 255, 0.1)
+            );
+            opacity: 1;
+            z-index: 1; /* Above background image, below wrapper */
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            animation: shatter-glass 0.5s ease forwards;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,10 L60,30 L80,20 L70,40 L90,50 L70,60 L80,80 L60,70 L50,90 L40,70 L20,80 L30,60 L10,50 L30,40 L20,20 L40,30 Z" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/></svg>') no-repeat center center;
+            background-size: 60% 60%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 1;
+            z-index: 2; /* Above ::before */
+            pointer-events: none;
+            animation: shatter-cracks 0.5s ease forwards;
+        }
+
+        .wrapper.active-popup ~ body::before,
+        .wrapper.active-popup ~ body::after {
+            opacity: 0;
+        }
+
+        @keyframes shatter-glass {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(2);
+            }
+        }
+
+        @keyframes shatter-cracks {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(3) rotate(45deg);
+                opacity: 0;
+            }
+        }
+
+        .wrapper {
+            position: relative;
+            width: 400px;
+            height: 420px;
+            background: #1e1e1e;
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            border: black;
+            transform: scale(0);
+            transition: transform 0.5s ease, height 0.2s ease;
+            z-index: 100;
+            margin-top: -65px;
+        }
+
+        .wrapper.active-popup {
+            transform: scale(1);
+        }
+
+        .wrapper.active {
+            height: 500px;
+        }
+
+        .wrapper .form-box {
+            width: 100%;
+            padding: 40px;
+        }
+
+        .wrapper .form-box.login {
+            transition: transform 0.5s ease;
+            transform: translateX(0);
+        }
+
+        .wrapper.active .form-box.login {
+            transition: none;
+            transform: translateX(-400px);
+        }
+
+        .wrapper .form-box.register {
+            position: absolute;
+            transition: ease-in-out;
+            transform: translateX(400px);
+        }
+
+        .wrapper.active .form-box.register {
+            transition: transform 0.5s ease;
+            transform: translateX(0);
+        }
+
+        .form-box h2 {
+            font-size: 2em;
+            color: #f2f2f2;
+            text-align: center;
+        }
+
+        .input-box {
+            position: relative;
+            width: 100%;
+            height: 50px;
+            border-bottom: 2px solid #f2f2f2;
+            margin: 30px 0;
+        }
+
+        .input-box label {
+            position: absolute;
+            top: 50%;
+            left: 5px;
+            transform: translateY(-50%);
+            font-size: 1em;
+            color: #f2f2f2;
+            font-weight: 500;
+            pointer-events: none;
+            transition: 0.3s;
+        }
+
+        .input-box input:focus ~ label,
+        .input-box input:valid ~ label {
+            top: -5px;
+            color: #f2f2f2;
+        }
+
+        .input-box input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-size: 1em;
+            color: #f2f2f2;
+            font-weight: 600;
+            padding: 0 35px 0 5px;
+        }
+
+        /* Autofill fix */
+        .input-box input:-webkit-autofill,
+        .input-box input:-webkit-autofill:hover, 
+        .input-box input:-webkit-autofill:focus, 
+        .input-box input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 1000px #1e1e1e inset !important;
+            -webkit-text-fill-color: #f2f2f2 !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .input-box input:-webkit-autofill::first-line {
+            font-size: 1em;
+            color: #f2f2f2 !important;
+        }
+
+        .input-box .icon {
+            position: absolute;
+            right: 8px;
+            font-size: 1.2em;
+            color: #f2f2f2;
+            line-height: 57px;
+            cursor: pointer;
+        }
+
+        .remember-forgot {
+            font-size: 0.9em;
+            color: #f2f2f2;
+            font-weight: 500;
+            margin: -15px 0 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .remember-forgot label input {
+            accent-color: #f2f2f2;
+            margin-right: 3px;
+        }
+
+        .remember-forgot a {
+            color: #f2f2f2;
+            text-decoration: none;
+        }
+
+        .remember-forgot a:hover {
+            text-decoration: underline;
+        }
+
+        .btn {
+            width: 100%;
+            height: 45px;
+            background: #f2f2f2;
+            border: none;
+            outline: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            color: #302f2f;
+            font-weight: 600;
+        }
+
+        .login-register {
+            font-size: 0.9em;
+            color: #f2f2f2;
+            text-align: center;
+            font-weight: 500;
+            margin: 25px 0 10px;
+        }
+
+        .login-register p a {
+            color: #f2f2f2;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .login-register p a:hover {
+            text-decoration: underline;
+        }
+
+        /* Flash Messages */
+        .alert {
+            position: relative;
+            padding: 12px 40px 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            border: 2px solid transparent; /* Base for border effects */
+        }
+
+        .alert-success {
+            background: #000000; /* Black background for success */
+            border-image: linear-gradient(to right, #FFFFFF, #CCCCCC) 1; /* Gradient border */
+            border-image-slice: 1;
+        }
+
+        .alert-danger {
+            background: #333333; /* Dark gray for danger to differentiate */
+            border: 2px double #FFFFFF; /* Double white border for danger */
+        }
+
+        .alert-dismissible .btn-close {
+            background: none;
+            border: none;
+            color: #FFFFFF;
+            font-size: 0.8em;
+            padding: 12px;
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .alert-dismissible .btn-close:hover {
+            opacity: 1;
+        }
+
+        /* Loading Overlay Styles */
+        .loading-overlay {
+            display: block; /* Show by default on page load */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 9999;
+        }
+
+        .spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255, 255, 255, 0.1);
+            border-top: 6px solid rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+    </style>
+</body>
+</html>

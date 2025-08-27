@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Booking{% endblock %}
+{% block content %}
+
+<div class="main--content">
+    <div class="header--wrapper">
+        <div class="header--title">
+            <h2>Booking</h2>
+        </div>
+        <div class="user--info">
+            <div class="search--box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-bar" placeholder="Search" oninput="validateSearchInput(this);" />
+            </div>
+        </div>
+    </div>
+
+    <div class="card--container">
+        <h3 class="main--title">Today's date: {{ date }}</h3>
+        <div class="card--wrapper">
+            <div class="payment--card">
+                <div class="card--header">
+                    <div class="amount">
+                        <span class="title">Today's Bookings</span>
+                        <span class="amount--value">{{ count if count is not none else 'N/A' }}</span>
+                    </div>
+                    <i class="fas fa-calendar-check icon dark-blue"></i>
+                </div>
+                <span class="card-detail">**** **** ****</span>
+            </div>
+            <div class="payment--card">
+                <div class="card--header">
+                    <div class="amount">
+                        <span class="title">Checked out today</span>
+                        <span class="amount--value">{{ Out if Out is not none else 'N/A' }}</span>
+                    </div>
+                    <i class="fas fa-calendar-xmark icon dark-blue"></i>
+                </div>
+                <span class="card-detail">**** **** ****</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="tabular--wrapper">
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-success alert-dismissible" role="alert">
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+        <div class="table-wrapper" style="max-height: none; overflow-y: visible;">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Customer Name</th>
+                        <th>Room Number</th>
+                        <th>Check-in</th>
+                        <th>Desired Check-out</th>
+                        <th>Check-out</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in bookings %}
+                    <tr>
+                        <td>{{ row[1] }}</td>
+                        <td>{{ row[2] }}</td>
+                        <td>{{ row[3] }}</td>
+                        <td>{{ row[4] }}</td>
+                        <td>
+                            {% if not row[5] %}
+                                <button class="button-55" data-bs-toggle="modal" data-bs-target="#checkoutModal{{ row[0] }}">
+                                    <i class="fa-solid fa-right-from-bracket"></i>
+                                </button>
+                            {% else %}
+                                {{ row[5] }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row[5] %}
+                                <a href="#" class="button-55" data-bs-toggle="modal" data-bs-target="#editModal{{ row[0] }}">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                            {% else %}
+                                <a href="#" class="button-55 disabled">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Check-Out Modal -->
+                    <div id="checkoutModal{{ row[0] }}" class="modal fade" tabindex="-1" aria-labelledby="checkoutModalLabel{{ row[0] }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="/check_out/{{ row[0] }}" method="POST" class="needs-validation" novalidate onsubmit="showLoading();">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Check Out Guest</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="booking_id" value="{{ row[0] }}">
+                                        <div class="form-floating mb-3">
+                                            <input name="check_out_date" type="date" class="form-control" min="{{ row[3] }}" required>
+                                            <label>Check-out Date</label>
+                                            <div class="invalid-feedback">Please provide a valid check-out date.</div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="submit" class="button-55">Confirm Check Out</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Booking Modal -->
+                    <div id="editModal{{ row[0] }}" class="modal fade" tabindex="-1" aria-labelledby="editModalLabel{{ row[0] }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('update_booking_dates') }}" method="POST" class="needs-validation" novalidate>
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Edit Booking Dates</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="booking_id" value="{{ row[0] }}">
+                                        <div class="form-floating mb-3">
+                                            <input name="check_in_date" type="date" class="form-control" value="{{ row[3] }}" required>
+                                            <label>Check-in Date</label>
+                                            <div class="invalid-feedback">Please provide a valid check-in date.</div>
+                                        </div>
+                                        <div class="form-floating mb-3">
+                                            <input name="desired_check_out" type="date" class="form-control" value="{{ row[4] }}" required>
+                                            <label>Desired Check-out</label>
+                                            <div class="invalid-feedback">Please provide a valid desired check-out date.</div>
+                                        </div>
+                                        <div class="form-floating mb-3">
+                                            <input name="check_out_date" type="date" class="form-control" value="{{ row[5] or '' }}">
+                                            <label>Check-out Date (Optional)</label>
+                                            <div class="invalid-feedback">Please provide a valid check-out date.</div>
+                                        </div>
+                                        <div class="form-floating mb-3">
+                                            <input name="initial_payment" value="{{row[6]}}" type="number" class="form-control" id="floatingInput" placeholder="Initial payment" required>
+                                            <label for="floatingInput">Initial payment</label>
+                                            <div class="invalid-feedback">
+                                                Please provide a valid initial price.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="submit" class="button-55">Update Booking</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-controls" style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <label class="labels" for="rowsPerPage">Rows</label>
+                <select id="rowsPerPage" class="form-select" style="width: auto; display: inline-block;">
+                    <option value="3">3</option>
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="15">15</option>
+                    <option value="25">25</option>
+                </select>
+            </div>
+            <ul id="pagination" class="pagination" style="margin: 0;"></ul>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="spinner"></div>
+</div>
+
+<!-- Loading Styles -->
+<style>
+.loading-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 9999;
+}
+.spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 60px;
+    height: 60px;
+    border: 6px solid rgba(255, 255, 255, 0.1);
+    border-top: 6px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+}
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+</style>
+
+<!-- Scripts -->
+<script>
+function showLoading() {
+    document.getElementById('loadingOverlay').style.display = 'block';
+}
+
+(function() {
+    'use strict';
+    var forms = document.querySelectorAll('.needs-validation');
+    Array.prototype.slice.call(forms).forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            } else {
+                showLoading();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+})();
+</script>
+
+<script>
+function validateSearchInput(input) {
+    input.value = input.value.replace(/[^a-zA-Z0-9\s]/g, '');
+    filterTable();
+}
+
+function filterTable() {
+    const searchValue = document.getElementById('search-bar').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.table tbody tr');
+
+    rows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        let match = false;
+
+        cells.forEach(cell => {
+            if (cell.textContent.trim().toLowerCase().includes(searchValue)) {
+                match = true;
+            }
+        });
+
+        row.setAttribute('data-visible', match ? 'true' : 'false');
+        row.style.display = match ? '' : 'none';
+    });
+
+    // Reset to first page and update pagination
+    currentPage = 1;
+    displayRows();
+    setupPagination();
+}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const table = document.querySelector(".table tbody");
+    const rows = Array.from(table.querySelectorAll("tr"));
+    const pagination = document.getElementById("pagination");
+    const rowsPerPageSelect = document.getElementById("rowsPerPage");
+
+    let currentPage = 1;
+    let rowsPerPage = parseInt(rowsPerPageSelect.value) || 10;
+
+    // Initialize visibility state for all rows
+    rows.forEach(row => row.setAttribute('data-visible', 'true'));
+
+    window.displayRows = function() {
+        let start = (currentPage - 1) * rowsPerPage;
+        let end = start + rowsPerPage;
+        let visibleCount = 0;
+
+        rows.forEach((row, index) => {
+            const isVisible = row.getAttribute('data-visible') === 'true';
+            if (isVisible) {
+                if (visibleCount >= start && visibleCount < end) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    };
+
+    window.setupPagination = function() {
+        pagination.innerHTML = "";
+        const visibleRows = rows.filter(row => row.getAttribute('data-visible') === 'true');
+        const totalPages = Math.ceil(visibleRows.length / rowsPerPage) || 1;
+
+        for (let i = 1; i <= totalPages; i++) {
+            const li = document.createElement("li");
+            li.className = "page-item" + (i === currentPage ? " active" : "");
+            li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+            li.addEventListener("click", function (e) {
+                e.preventDefault();
+                currentPage = i;
+                displayRows();
+                setupPagination();
+            });
+            pagination.appendChild(li);
+        }
+    };
+
+    rowsPerPageSelect.addEventListener("change", function () {
+        rowsPerPage = parseInt(this.value) || 10;
+        currentPage = 1;
+        displayRows();
+        setupPagination();
+    });
+
+    // Initial display with 10 rows
+    rowsPerPage = 10;
+    displayRows();
+    setupPagination();
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,933 @@
+{% extends "base.html" %}
+{% block title %}Booking Analytics{% endblock %}
+{% block content %}
+<div class="main--content" style="width: 90%;">
+    <div class="header--wrapper">
+        <div class="header--title">
+            <h2><i class="fas fa-chart-line me-2"></i>Booking Analytics</h2>
+        </div>
+    </div>
+
+    <div class="chart-card mashup-chart-layout">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible" role="alert">
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+        <div class="mashup-container">
+            <!-- Booking Trends Chart -->
+            <div class="mashup-item large">
+                <div class="chart-header">
+                    <select id="bookingYear" class="form-select" style="background-color:#1A1A1A; color: #E0E0E0;">
+                        <option value="">Select Booking Year</option>
+                        {% for year in booking_years %}
+                        <option value="{{ year }}" {% if year == selected_booking_year %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="chart-header">
+                    <h5 class="chart-title">
+                        <i class="fas fa-calendar-alt me-2"></i>
+                        {% if selected_booking_year %}
+                        {{ selected_booking_year }} Booking Trends
+                        {% else %}
+                        Select a Booking Year to View Trends
+                        {% endif %}
+                    </h5>
+                </div>
+                <canvas id="bookingTrend" height="300"></canvas>
+            </div>
+
+            <!-- Room Distribution Chart -->
+            <div class="mashup-item small">
+                <div class="chart-header">
+                    <h5 class="chart-title">
+                        <i class="fas fa-bed me-2"></i>
+                        Today's Room Occupancy
+                    </h5>
+                </div>
+                <canvas id="roomDistribution" height="300" style="background: transparent;"></canvas>
+            </div>
+
+            <!-- Payment Trends Chart -->
+            <div class="mashup-item large">
+                <div class="chart-header">
+                    <select id="paymentYear" class="form-select" style="background-color:#1A1A1A; color: #E0E0E0;">
+                        <option value="">Select Payment Year</option>
+                        {% for year in payment_years %}
+                        <option value="{{ year }}" {% if year == selected_payment_year %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="chart-header">
+                    <h5 class="chart-title">
+                        <i class="fas fa-dollar-sign me-2"></i>
+                        {% if selected_payment_year %}
+                        {{ selected_payment_year }} Payment Trends
+                        {% else %}
+                        Select a Payment Year to View Trends
+                        {% endif %}
+                    </h5>
+                </div>
+                <canvas id="paymentTrend" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-card" style="margin-top: 3rem;">
+        <div class="side-by-side-container">
+            <!-- Workers Table -->
+            <div class="mashup-item">
+                <div class="chart-header">
+                    <h5 class="chart-title">
+                        <i class="fas fa-users me-2"></i>
+                        Workers
+                    </h5>
+                    <div>
+                        <button class="button-55" data-bs-toggle="modal" data-bs-target="#addWorkerModal"><i class="fa-solid fa-plus"></i> Add Worker</button>
+                    </div>
+                </div>
+                <div class="table-wrapper" style="height: 250px; overflow-y: auto; overflow-x: auto; border-radius: 8px; background: var(--charcoal-2);">
+                    <table class="table table-striped table-hover worker-table">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>NAME</th>
+                                <th>PHONE</th>
+                                <th>SALARY</th>
+                                <th>EMAIL</th>
+                                <th>DEPARTMENT</th>
+                                <th>ACTIONS</th>
+                                <th>RESET</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for worker in workers %}
+                            <tr>
+                                <td>{{ worker[1] }}</td>
+                                <td>{{ worker[2] }}</td>
+                                <td>{{ worker[3] }}</td>
+                                <td>
+                                    <button class="button-57" role="button" data-bs-toggle="modal" data-bs-target="#sendEmailModal{{ worker[0] }}">
+                                        <span class="text">{{ worker[4] }}</span><span>send email</span>
+                                    </button>
+                                </td>
+                                <td>{{ worker[5] }}</td>
+                                <td>
+                                    {% if worker[1] != 'Admin' %}
+                                        <button class="button-55" data-bs-toggle="modal" data-bs-target="#editWorkerModal{{ worker[0] }}"><i class="fas fa-edit"></i></button>
+                                        <a href="/delete_worker/{{ worker[0] }}" class="button-55" onclick="return confirm('Are you sure you want to delete this worker?')"><i class="fa-solid fa-trash"></i></a>
+                                    {% else %}
+                                        <button class="button-55 disabled" disabled title="Admin cannot be edited"><i class="fas fa-edit"></i></button>
+                                        <button class="button-55 disabled" disabled title="Admin cannot be deleted"><i class="fa-solid fa-trash"></i></button>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="/reset_worker_login/{{ worker[4] }}" class="button-55" onclick="return confirm('Are you sure you want to reset login for this worker? They will need to register again.')"><i class="fa-solid fa-key"></i></a>
+                                </td>
+                            </tr>
+                            <!-- Send Email Modal -->
+                            <div id="sendEmailModal{{ worker[0] }}" class="modal fade" tabindex="-1" aria-labelledby="sendEmailModalLabel{{ worker[0] }}" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="sendEmailModalLabel{{ worker[0] }}">Send Email to {{ worker[1] }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body form-container">
+                                            <form action="{{ url_for('send_worker_email', worker_id=worker[0]) }}" method="POST" class="needs-validation" novalidate>
+                                                <div class="form-floating mb-3">
+                                                    <input name="email_subject" type="text" class="form-control" id="emailSubject{{ worker[0] }}" placeholder="Enter subject" required>
+                                                    <label for="emailSubject{{ worker[0] }}">Subject</label>
+                                                    <div class="invalid-feedback">Please provide a subject.</div>
+                                                </div>
+                                                <div class="form-floating mb-3">
+                                                    <textarea name="email_message" class="form-control" id="emailMessage{{ worker[0] }}" placeholder="Enter message" required style="height: 100px;"></textarea>
+                                                    <label for="emailMessage{{ worker[0] }}">Message</label>
+                                                    <div class="invalid-feedback">Please provide a message.</div>
+                                                </div>
+                                                <button type="submit" class="button-55">Send Email</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Edit Worker Modal -->
+                            <div id="editWorkerModal{{ worker[0] }}" class="modal fade" tabindex="-1" aria-labelledby="editWorkerModalLabel{{ worker[0] }}" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="editWorkerModalLabel{{ worker[0] }}">Edit Worker</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body form-container">
+                                            <form action="{{ url_for('edit_worker', worker_id=worker[0]) }}" method="POST" class="needs-validation" novalidate>
+                                                <div class="form-floating mb-3">
+                                                    <input name="worker_name" type="text" class="form-control" id="workerName{{ worker[0] }}" value="{{ worker[1] }}" placeholder="Worker Name" required>
+                                                    <label for="workerName{{ worker[0] }}">Worker Name</label>
+                                                    <div class="invalid-feedback">Please provide a valid name.</div>
+                                                </div>
+                                                <div class="form-floating mb-3">
+                                                    <input name="phone" type="text" class="form-control" id="workerPhone{{ worker[0] }}" value="{{ worker[2] }}" placeholder="Phone Number" required>
+                                                    <label for="workerPhone{{ worker[0] }}">Phone Number</label>
+                                                    <div class="invalid-feedback">Please provide a valid phone number.</div>
+                                                </div>
+                                                <div class="form-floating mb-3">
+                                                    <input name="salary" type="number" class="form-control" id="workerSalary{{ worker[0] }}" value="{{ worker[3] }}" placeholder="Salary" required min="1">
+                                                    <label for="workerSalary{{ worker[0] }}">Salary</label>
+                                                    <div class="invalid-feedback">Please provide a valid salary.</div>
+                                                </div>
+                                                <div class="form-floating mb-3">
+                                                    <input name="email" type="email" class="form-control" id="workerEmail{{ worker[0] }}" value="{{ worker[4] }}" placeholder="Email Address" required pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}">
+                                                    <label for="workerEmail{{ worker[0] }}">Email Address</label>
+                                                    <div class="invalid-feedback">Please provide a valid email address (e.g., user@domain.com).</div>
+                                                </div>
+                                                <div class="form-floating mb-3">
+                                                    <select name="dept_id" class="form-select" required>
+                                                        <option disabled>Select a department</option>
+                                                        <option value="admin" {% if worker[5] == 'admin' %}selected{% endif %}>Admin</option>
+                                                        <option value="frontdesk" {% if worker[5] == 'front desk' %}selected{% endif %}>Front desk</option>
+                                                        <option value="housekeeping" {% if worker[5] == 'housekeeping' %}selected{% endif %}>Housekeeping</option>
+                                                        <option value="others" {% if worker[5] == 'others' %}selected{% endif %}>Others</option>
+                                                        <option value="human resource" {% if worker[5] == 'human_resource' %}selected{% endif %}>Human Resource</option>
+                                                    </select>
+                                                    <label>Department</label>
+                                                    <div class="invalid-feedback">Please select a department.</div>
+                                                </div>
+                                                <button type="submit" class="button-55">Update</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center">No workers found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add Worker Modal -->
+            <div id="addWorkerModal" class="modal fade" tabindex="-1" aria-labelledby="addWorkerModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="addWorkerModalLabel">Add Worker</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body form-container">
+                            <form action="{{ url_for('Add_worker') }}" method="POST" class="needs-validation" novalidate>
+                                <div class="form-floating mb-3">
+                                    <input name="worker_name" type="text" class="form-control" id="workerName" placeholder="Enter worker name" required>
+                                    <label for="workerName">Worker Name</label>
+                                    <div class="invalid-feedback">Please provide a valid name.</div>
+                                </div>
+                                <div class="form-floating mb-3">
+                                    <input name="phone" type="text" class="form-control" id="workerPhone" placeholder="Enter phone number" required>
+                                    <label for="workerPhone">Phone Number</label>
+                                    <div class="invalid-feedback">Please provide a valid phone number.</div>
+                                </div>
+                                <div class="form-floating mb-3">
+                                    <input name="salary" type="number" class="form-control" id="workerSalary" placeholder="Enter salary" required min="1">
+                                    <label for="workerSalary">Salary</label>
+                                    <div class="invalid-feedback">Please provide a valid salary.</div>
+                                </div>
+                                <div class="form-floating mb-3">
+                                    <input name="email" type="email" class="form-control" id="workerEmail" placeholder="Enter email address" required pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}">
+                                    <label for="workerEmail">Email Address</label>
+                                    <div class="invalid-feedback">Please provide a valid email address (e.g., user@domain.com).</div>
+                                </div>
+                                <div class="form-floating mb-3">
+                                    <select name="dept_id" class="form-select" required>
+                                        <option selected disabled>Select a department</option>
+                                        <option value="admin">Admin</option>
+                                        <option value="front desk">Front desk</option>
+                                        <option value="housekeeping">Housekeeping</option>
+                                        <option value="others">Others</option>
+                                        <option value="human resource">Human Resource</option>
+                                    </select>
+                                    <label>Department</label>
+                                    <div class="invalid-feedback">Please select a department.</div>
+                                </div>
+                                <button type="submit" class="button-55">Add</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="spinner"></div>
+</div>
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Ensure overlay is hidden on page load
+        window.addEventListener('load', function() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        });
+
+        // Prevent Double Click on Delete and Reset Actions
+        function confirmAction(element, message) {
+            if (!element || element.disabled) return false;
+            if (confirm(message)) {
+                document.getElementById('loadingOverlay').style.display = 'block';
+                element.disabled = true;
+                element.style.pointerEvents = 'none';
+                element.style.opacity = '0.6';
+                return true;
+            }
+            return false;
+        }
+
+        // Email validation regex
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        const emailInputs = document.querySelectorAll('input[type="email"]');
+
+        emailInputs.forEach(input => {
+            input.addEventListener('input', function() {
+                const email = this.value;
+                const feedback = this.nextElementSibling;
+                if (email && !emailRegex.test(email)) {
+                    this.setCustomValidity('Please enter a valid email address.');
+                    if (feedback && feedback.classList.contains('invalid-feedback')) {
+                        feedback.textContent = 'Please enter a valid email address (e.g., user@domain.com).';
+                    }
+                } else {
+                    this.setCustomValidity('');
+                    if (feedback && feedback.classList.contains('invalid-feedback')) {
+                        feedback.textContent = 'Please provide a valid email address.';
+                    }
+                }
+            });
+        });
+
+        // Year Select Handlers
+        document.getElementById('bookingYear')?.addEventListener('change', function() {
+            const params = new URLSearchParams(window.location.search);
+            params.set('booking_year', this.value);
+            window.location.search = params.toString();
+        });
+
+        document.getElementById('paymentYear')?.addEventListener('change', function() {
+            const params = new URLSearchParams(window.location.search);
+            params.set('payment_year', this.value);
+            window.location.search = params.toString();
+        });
+
+        // Chart Colors
+        const palette = {
+            bgDark: "#080808",
+            bgMedium: "#121212",
+            bgLight: "#1A1A1A",
+            bgDarker: "#050505",
+            bgLighter: "#242424",
+            bgSubtle: "#2E2E2E",
+            border: "#404040",
+            borderLight: "#505050",
+            borderGlow: "#808080",
+            textPrimary: "#F0F0F0",
+            textSecondary: "#E0E0E0",
+            textMuted: "#A0A0A0",
+            textHighlight: "#FFFFFF",
+            room1: "#000000",
+            room2: "#0D0D0D",
+            room3: "#1A1A1A",
+            room4: "#262626",
+            room5: "#333333",
+            room6: "#404040",
+            room7: "#4D4D4D",
+            room8: "#595959",
+            room9: "#666666",
+            room10: "#737373",
+            room11: "#808080",
+            room12: "#8C8C8C",
+            room13: "#999999",
+            room14: "#A6A6A6",
+            room15: "#B3B3B3",
+            room16: "#BFBFBF",
+            room17: "#CCCCCC",
+            room18: "#D9D9D9",
+            room19: "#E6E6E6",
+            room20: "#F2F2F2"
+        };
+
+        // Initialize Booking Trend Chart with Fading Shadow
+        function initLineChart() {
+            const ctx = document.getElementById('bookingTrend').getContext('2d');
+            if (!ctx) return;
+
+            // Create gradient for fading shadow
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(240, 240, 240, 0.3)'); // Semi-transparent at top
+            gradient.addColorStop(1, 'rgba(240, 240, 240, 0)');   // Fully transparent at bottom
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: {{ line_labels | tojson | safe }},
+                    datasets: [{
+                        label: 'Bookings',
+                        data: {{ line_data | tojson | safe }},
+                        borderColor: palette.textPrimary,
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointBackgroundColor: palette.textPrimary,
+                        pointBorderColor: palette.bgLight,
+                        fill: true, // Enable fill for shadow effect
+                        backgroundColor: gradient // Apply gradient as shadow
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: palette.bgLight,
+                            titleColor: palette.textPrimary,
+                            bodyColor: palette.textSecondary,
+                            borderColor: palette.borderGlow,
+                            borderWidth: 1,
+                            cornerRadius: 10,
+                            padding: 10
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { 
+                                display: true, 
+                                text: 'Month',
+                                color: palette.textPrimary
+                            },
+                            grid: { color: palette.border },
+                            ticks: { color: palette.textSecondary }
+                        },
+                        y: { 
+                            title: { 
+                                display: true, 
+                                text: 'Number of Bookings',
+                                color: palette.textPrimary
+                            },
+                            grid: { color: palette.border },
+                            ticks: { color: palette.textSecondary },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize Room Distribution Chart
+        function initPieChart() {
+            const ctx = document.getElementById('roomDistribution');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: {{ pie_labels | tojson | safe }},
+                    datasets: [{
+                        data: {{ pie_data | tojson | safe }},
+                        backgroundColor: [
+                            palette.room1,
+                            palette.room2,
+                            palette.room3,
+                            palette.room4,
+                            palette.room5,
+                            palette.room6,
+                            palette.room7,
+                            palette.room8,
+                            palette.room9,
+                            palette.room10,
+                            palette.room11,
+                            palette.room12,
+                            palette.room13,
+                            palette.room14,
+                            palette.room15,
+                            palette.room16,
+                            palette.room17,
+                            palette.room18,
+                            palette.room19,
+                            palette.room20
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 30
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { 
+                            position: 'right',
+                            labels: {
+                                color: palette.textPrimary,
+                                font: { 
+                                    size: 14,
+                                    weight: '500',
+                                    family: "'Inter', sans-serif"
+                                },
+                                padding: 20,
+                                boxWidth: 18,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: palette.bgLight,
+                            titleColor: palette.textPrimary,
+                            bodyColor: palette.textSecondary,
+                            borderColor: palette.borderGlow,
+                            borderWidth: 1,
+                            cornerRadius: 10,
+                            padding: 10
+                        }
+                    },
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true,
+                        duration: 1200,
+                        easing: 'easeOutQuart'
+                    },
+                    elements: {
+                        arc: {
+                            borderRadius: 8
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize Payment Trend Chart
+        function initPaymentChart() {
+            const ctx = document.getElementById('paymentTrend');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: {{ payment_labels | tojson | safe }},
+                    datasets: [{
+                        label: 'Payments',
+                        data: {{ payment_data | tojson | safe }},
+                        backgroundColor: palette.bgLight,
+                        borderColor: palette.textPrimary,
+                        borderWidth: 1,
+                        hoverBackgroundColor: palette.textSecondary
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            title: { 
+                                display: true, 
+                                text: 'Month',
+                                color: palette.textPrimary
+                            },
+                            grid: { color: palette.border },
+                            ticks: { color: palette.textSecondary }
+                        },
+                        y: { 
+                            title: { 
+                                display: true, 
+                                text: 'Amount ($)',
+                                color: palette.textPrimary
+                            },
+                            grid: { color: palette.border },
+                            ticks: { 
+                                color: palette.textSecondary,
+                                callback: value => '$' + value
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize all charts
+        try {
+            initLineChart();
+            initPieChart();
+            initPaymentChart();
+        } catch (error) {
+            console.error("Chart initialization error:", error);
+        }
+
+        // Form Validation for Bootstrap
+        (function () {
+            'use strict';
+            const forms = document.querySelectorAll('.needs-validation');
+            Array.from(forms).forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    } else {
+                        document.getElementById('loadingOverlay').style.display = 'block';
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        })();
+    });
+</script>
+{% endblock %}
+
+<style>
+/* ===== Base Styles ===== */
+:root {
+    --charcoal-0: #080808;
+    --charcoal-1: #121212;
+    --charcoal-2: #1A1A1A;
+    --charcoal-3: #242424;
+    --charcoal-4: #2E2E2E;
+    --charcoal-5: #383838;
+    --border: #404040;
+    --border-glow: #808080;
+    --text-primary: #F0F0F0;
+    --text-secondary: #E0E0E0;
+    --text-muted: #A0A0A0;
+    --error: #FF4D4D;
+    --glow: rgba(255, 255, 255, 0.15);
+    --shadow: rgba(0, 0, 0, 0.5);
+}
+
+body {
+    background: var(--charcoal-0);
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--text-secondary);
+    min-height: 100vh;
+}
+
+/* ===== Layout Structure ===== */
+.main--content {
+    padding: 1rem;
+    background: var(--charcoal-1);
+    border-radius: 12px;
+    width: 90%;
+    box-shadow: 0 4px 20px var(--shadow);
+}
+
+.header--wrapper {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--charcoal-2), var(--charcoal-3));
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+.large-table {
+    flex: 2;
+    min-width: 70%;
+    max-width: 70%;
+}
+
+.small-table {
+    flex: 1;
+    min-width: 30%;
+    max-width: 30%;
+}
+
+.table-wrapper {
+    height: 170px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: var(--charcoal-2);
+}
+
+.table-dark {
+    background: var(--charcoal-2);
+    border: none;
+    margin: 0;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-dark th {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: linear-gradient(180deg, var(--charcoal-3), var(--charcoal-4));
+    color: var(--text-primary);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-bottom: 1px solid var(--border);
+}
+
+.table-dark td {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    vertical-align: middle;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.3s ease;
+}
+
+.table-dark tr:hover td {
+    background: var(--charcoal-4);
+    color: var(--text-primary);
+}
+
+/* Workers Table Column Widths */
+.table-dark th:nth-child(1), .table-dark td:nth-child(1) { width: 15%; }
+.table-dark th:nth-child(2), .table-dark td:nth-child(2) { width: 12%; }
+.table-dark th:nth-child(3), .table-dark td:nth-child(3) { width: 10%; }
+.table-dark th:nth-child(4), .table-dark td:nth-child(4) { width: 18%; }
+.table-dark th:nth-child(5), .table-dark td:nth-child(5) { width: 20%; word-break: break-word; }
+.table-dark th:nth-child(6), .table-dark td:nth-child(6) { width: 15%; }
+
+/* ===== Compact Interface Elements ===== */
+.chart-header {
+    padding: 0.3rem 0;
+    margin: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.chart-title {
+    font-size: 1rem;
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* ===== Chart Containers ===== */
+.chart-card {
+    background: linear-gradient(180deg, var(--charcoal-2), var(--charcoal-1));
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 0.75rem;
+    margin-top: 1.5rem;
+    box-shadow: 0 4px 15px var(--shadow);
+}
+
+.mashup-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    padding: 0.5rem;
+}
+
+.mashup-item {
+    background: var(--charcoal-3) !important;
+    border-radius: 10px;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 10px var(--shadow);
+}
+
+/* ===== Form Container Isolation ===== */
+.modal-header {
+    background: white !important;
+    color: #121212;
+}
+.form-container {
+    background: white !important;
+    color: #212529 !important;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin: -1rem;
+}
+
+.form-container .form-control,
+.form-container .form-select,
+.form-container .form-label {
+    background-color: white !important;
+    color: #212529 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.form-container .form-control:focus,
+.form-container .form-select:focus {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.form-container .invalid-feedback {
+    color: #dc3545 !important;
+}
+
+.form-container .form-floating > label {
+    color: #6c757d !important;
+}
+
+/* ===== Modal Overrides ===== */
+.modal-content {
+    background: var(--charcoal-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--border);
+}
+
+/* ===== Responsive Design ===== */
+@media (max-width: 992px) {
+    .side-by-side-container {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .large-table,
+    .small-table {
+        min-width: 100%;
+        max-width: 100%;
+    }
+
+    .table-dark th {
+        font-size: 0.8rem;
+        padding: 0.4rem 0.6rem;
+    }
+
+    .table-dark td {
+        font-size: 0.75rem;
+        padding: 0.4rem 0.6rem;
+    }
+
+    .button-55 {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    .chart-title {
+        font-size: 0.9rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .main--content {
+        width: 98%;
+        padding: 0.5rem;
+    }
+
+    .table-dark th {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.5rem;
+    }
+
+    .table-dark td {
+        font-size: 0.7rem;
+        padding: 0.3rem 0.5rem;
+    }
+
+    .button-55 {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* ===== Global Patterns ===== */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+    z-index: -1;
+}
+
+canvas {
+    filter: contrast(1.1) brightness(1.1);
+}
+
+/* Loading Overlay Styles */
+.loading-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 9999;
+}
+
+.spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 60px;
+    height: 60px;
+    border: 6px solid rgba(255, 255, 255, 0.1);
+    border-top: 6px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+}
+
+@keyframes spin {
+    0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+    }
+    100% {
+        transform: translate(-50%, -50%) rotate(360deg);
+    }
+}
+
+.table-wrapper {
+    height: 170px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: var(--charcoal-2);
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: var(--border) var(--charcoal-3); /* Firefox */
+}
+
+.table-wrapper::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+    background: var(--charcoal-3);
+    border-radius: 4px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+    border: 1px solid var(--charcoal-2);
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: var(--border-glow);
+}
+</style>
+{% endblock %}
